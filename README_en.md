@@ -245,8 +245,10 @@ more details, please refer to [Fine-tuning Demo](finetune_demo/README_en.md).
 ![web-demo](resources/web-demo.gif)
 You can launch a web-based demo using Gradio with the following command:
 
+Run the following command from the repository root. The Gradio demo expects the local checkpoint in `chatglm3-6b/` under that directory.
+
 ```shell
-python web_demo_gradio.py
+python basic_demo/web_demo_gradio.py
 ```
 
 ![web-demo](resources/web-demo2.png)
@@ -254,7 +256,7 @@ python web_demo_gradio.py
 You can launch a web-based demo using Streamlit with the following command:
 
 ```shell
-streamlit run web_demo_streamlit.py
+streamlit run basic_demo/web_demo_streamlit.py
 ```
 
 The web-based demo will run a Web Server and output an address. You can use it by opening the output address in a
@@ -267,7 +269,7 @@ browser. Based on tests, the web-based demo using Streamlit runs more smoothly.
 Run [cli_demo.py](basic_demo/cli_demo.py) in the repository:
 
 ```shell
-python cli_demo.py
+python basic_demo/cli_demo.py
 ```
 
 The program will interact in the command line, enter instructions in the command line and hit enter to generate a
