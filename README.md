@@ -213,8 +213,10 @@ git clone https://huggingface.co/THUDM/chatglm3-6b
 ![web-demo](resources/web-demo.gif)
 可以通过以下命令启动基于 Gradio 的网页版 demo：
 
+请在仓库根目录运行以下命令，并将 Gradio 使用的本地模型放在根目录下的 `chatglm3-6b/`。
+
 ```shell
-python web_demo_gradio.py
+python basic_demo/web_demo_gradio.py
 ```
 
 ![web-demo](resources/web-demo2.png)
@@ -222,7 +224,7 @@ python web_demo_gradio.py
 可以通过以下命令启动基于 Streamlit 的网页版 demo：
 
 ```shell
-streamlit run web_demo_streamlit.py
+streamlit run basic_demo/web_demo_streamlit.py
 ```
 
 网页版 demo 会运行一个 Web Server，并输出地址。在浏览器中打开输出的地址即可使用。 经测试，基于 Streamlit 的网页版 Demo 会更流畅。
@@ -234,7 +236,7 @@ streamlit run web_demo_streamlit.py
 运行仓库中 [cli_demo.py](basic_demo/cli_demo.py)：
 
 ```shell
-python cli_demo.py
+python basic_demo/cli_demo.py
 ```
 
 程序会在命令行中进行交互式的对话，在命令行中输入指示并回车即可生成回复，输入 `clear` 可以清空对话历史，输入 `stop` 终止程序。
