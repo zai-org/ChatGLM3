@@ -11,6 +11,9 @@ Usage:
 Requirements:
 - Gradio (required for 4.13.0 and later, 3.x is not support now) should be installed.
 
+Set MODEL_PATH or TOKENIZER_PATH to use a local checkpoint or Hugging Face Hub ID.
+By default, the demo loads ./chatglm3-6b if present, or THUDM/chatglm3-6b otherwise.
+
 Note: The script includes a modification to the Chatbot's postprocess method to handle markdown to HTML conversion,
 ensuring that the chat interface displays formatted text correctly.
 
@@ -40,20 +43,23 @@ import socket
 ModelType = Union[PreTrainedModel, PeftModelForCausalLM]
 TokenizerType = Union[PreTrainedTokenizer, PreTrainedTokenizerFast]
 
-#MODEL_PATH = os.environ.get('MODEL_PATH', 'THUDM/chatglm3-6b')
-MODEL_PATH = 'chatglm3-6b'
-TOKENIZER_PATH = os.environ.get("TOKENIZER_PATH", MODEL_PATH)
+MODEL_PATH = os.environ.get(
+    'MODEL_PATH', 'chatglm3-6b' if Path('chatglm3-6b').is_dir() else 'THUDM/chatglm3-6b'
+)
+TOKENIZER_PATH = os.environ.get("TOKENIZER_PATH")
 
 
-def _resolve_path(path: Union[str, Path]) -> Path:
-    return Path(path).expanduser().resolve()
+def _resolve_local_path(path: Union[str, Path]) -> Union[str, Path]:
+    local_path = Path(path).expanduser()
+    return local_path.resolve() if local_path.is_dir() else path
 
 
 def load_model_and_tokenizer(
-        model_dir: Union[str, Path], trust_remote_code: bool = True
+        model_dir: Union[str, Path], trust_remote_code: bool = True,
+        tokenizer_path: Union[str, Path, None] = None,
 ) -> tuple[ModelType, TokenizerType]:
-    model_dir = _resolve_path(model_dir)
-    if (model_dir / 'adapter_config.json').exists():
+    model_dir = _resolve_local_path(model_dir)
+    if (Path(model_dir) / 'adapter_config.json').is_file():
         model = AutoPeftModelForCausalLM.from_pretrained(
             model_dir, trust_remote_code=trust_remote_code, device_map='auto'
         )
@@ -64,12 +70,14 @@ def load_model_and_tokenizer(
         )
         tokenizer_dir = model_dir
     tokenizer = AutoTokenizer.from_pretrained(
-        tokenizer_dir, trust_remote_code=trust_remote_code
+        _resolve_local_path(tokenizer_path or tokenizer_dir), trust_remote_code=trust_remote_code
     )
     return model, tokenizer
 
 
-model, tokenizer = load_model_and_tokenizer(MODEL_PATH, trust_remote_code=True)
+model, tokenizer = load_model_and_tokenizer(
+    MODEL_PATH, trust_remote_code=True, tokenizer_path=TOKENIZER_PATH
+)
 
 
 class StopOnTokens(StoppingCriteria):
