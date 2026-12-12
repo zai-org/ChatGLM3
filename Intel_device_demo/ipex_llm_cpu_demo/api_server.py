@@ -21,7 +21,8 @@ that many tokens after accounting for the history and prompt tokens.
 Note:
     This script doesn't include the setup for special tokens or multi-GPU support by default.
     Users need to configure their special tokens and can enable multi-GPU support as per the provided instructions.
-    Embedding Models only support in One GPU.
+    For CPU embeddings, install sentence-transformers and set EMBEDDING_PATH to a model path or ID.
+    If unset, the chat server runs without loading an embedding model.
 
 """
 
@@ -41,7 +42,6 @@ from pydantic import BaseModel, Field
 from ipex_llm.transformers import AutoModel
 from transformers import AutoTokenizer
 from utils import process_response, generate_chatglm3, generate_stream_chatglm3
-# from sentence_transformers import SentenceTransformer
 
 from sse_starlette.sse import EventSourceResponse
 
@@ -53,7 +53,8 @@ MODEL_PATH = os.environ.get('MODEL_PATH', 'THUDM/chatglm3-6b')
 TOKENIZER_PATH = os.environ.get("TOKENIZER_PATH", MODEL_PATH)
 
 # set Embedding Model path
-EMBEDDING_PATH = os.environ.get('EMBEDDING_PATH', 'BAAI/bge-large-zh-v1.5')
+EMBEDDING_PATH = os.environ.get('EMBEDDING_PATH')
+embedding_model = None
 
 
 @asynccontextmanager
@@ -175,6 +176,8 @@ async def health() -> Response:
 
 @app.post("/v1/embeddings", response_model=EmbeddingResponse)
 async def get_embeddings(request: EmbeddingRequest):
+    if embedding_model is None:
+        raise HTTPException(status_code=503, detail="Set EMBEDDING_PATH to enable CPU embeddings")
     embeddings = [embedding_model.encode(text) for text in request.input]
     embeddings = [embedding.tolist() for embedding in embeddings]
 
@@ -526,6 +529,7 @@ if __name__ == "__main__":
     model = AutoModel.from_pretrained(MODEL_PATH,
                                       load_in_4bit=True,
                                       trust_remote_code=True)
-    # load Embedding
-    # embedding_model = SentenceTransformer(EMBEDDING_PATH, device="cuda")
+    if EMBEDDING_PATH:
+        from sentence_transformers import SentenceTransformer
+        embedding_model = SentenceTransformer(EMBEDDING_PATH, device="cpu")
     uvicorn.run(app, host='0.0.0.0', port=8000, workers=1)
